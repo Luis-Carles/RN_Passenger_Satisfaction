@@ -1,0 +1,401 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 1pt}
+
+\newcommand{\tituloMemoria}{Predicción de la satisfacción\texorpdfstring{\\}{ }de los pasajeros aéreos}
+\newcommand{\asignatura}{Redes de neuronas artificiales y reinforcement learning}
+\newcommand{\titulacion}{Máster Universitario en Inteligencia Artificial}
+\newcommand{\numeroGrupo}{9}
+\newcommand{\fechaEntrega}{4 de diciembre de 2026}
+
+\hypersetup{pdftitle={\tituloMemoria},pdflang={es}}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{1.5cm}
+  {\Large Universidad Politécnica de Madrid\par}
+  \vspace{0.4em}
+  {\large \titulacion\par}
+
+  \vfill
+  {\LARGE Práctica de los temas 1 y 2\par}
+  \vspace{1em}
+  {\huge\bfseries \tituloMemoria\par}
+  \vspace{0.65em}
+  {\Large Construcción de una red neuronal profunda\par}
+  \vspace{1.5em}
+  {\large \asignatura\par}
+  \vfill
+
+  % Añadir una fila por cada integrante y sustituir los campos entre corchetes.
+  \begin{tabular}{@{}ll@{}}
+    \textbf{Autores} & \textbf{Correo electrónico} \\[0.3em]
+    Benasco Sánchez, Damián & \texttt{d.benasco@alumnos.upm.es} \\
+    Carles Dura, Luis & \texttt{[correo institucional]@alumnos.upm.es} \\
+    Cidoncha Rodriguez de la Flor, Nicolas & \texttt{[correo institucional]@alumnos.upm.es} \\
+    Lineros Ballesta, Javier & \texttt{[correo institucional]@alumnos.upm.es} \\
+    Miranda Uribe, Gonzalo Rodrigo & \texttt{[correo institucional]@alumnos.upm.es} \\
+
+  \end{tabular}\par
+  \vspace{1em}
+  {\large Grupo \numeroGrupo\par}
+  \vspace{0.5em}
+  {\large \fechaEntrega\par}
+  \vspace*{1.25cm}
+\end{titlepage}
+
+\section{Introducción}
+
+\subsection{Problema y conjunto de datos}
+
+El objetivo de esta práctica es construir una red neuronal profunda que
+prediga si un pasajero queda satisfecho con su vuelo. Se trata de un
+problema de clasificación binaria supervisada. La variable objetivo,
+\texttt{satisfaction}, toma el valor 1 para los pasajeros satisfechos
+y el valor 0 para quienes declararon una experiencia neutra o
+insatisfactoria.
+
+El conjunto de datos \emph{Airline Passenger Satisfaction}, disponible en
+\href{https://www.kaggle.com/datasets/teejmahal20/airline-passenger-satisfaction}{Kaggle},
+recoge respuestas a una encuesta de satisfacción de pasajeros.
+Contiene 25\,976 registros y 25 columnas, entre ellas dos identificadores
+y la variable objetivo. Los predictores incluyen características del
+pasajero y del viaje, como la edad, la clase y la distancia, datos
+operativos, como los retrasos, y valoraciones del servicio, como la
+comodidad del asiento y el entretenimiento a bordo. La predicción se
+plantea con la información disponible tras el vuelo, ya que varios
+predictores recogen valoraciones de la experiencia del pasajero.
+
+\subsection{Preparación y análisis de los datos}
+
+El cuaderno \nolinkurl{PreparingSatisfactionDataset.ipynb} elimina 83
+registros sin dato de retraso a la llegada, el único campo con valores
+ausentes. También descarta el índice y el identificador, limita la
+distancia a 3\,700 y aplica un tope de 30 minutos a los retrasos de
+salida y llegada. Las cuatro variables categóricas de entrada
+(\textit{Gender}, \textit{Customer Type}, \textit{Type of Travel} y
+\textit{Class}) se transforman en nueve indicadores binarios mediante
+codificación \textit{one-hot}. Tras barajar los registros, el cuaderno
+separa la etiqueta, reescala los predictores al intervalo $[0,1]$ mediante
+normalización mín--máx y exporta las entradas y las etiquetas a dos
+ficheros CSV. El conjunto resultante contiene 25\,893 ejemplos con
+27 predictores numéricos sin valores ausentes.
+
+En el conjunto limpio hay 14\,528 pasajeros en la clase 0 (56,1\,\%)
+y 11\,365 en la clase 1 (43,9\,\%). Predecir siempre la clase mayoritaria
+daría un acierto del 56,1\,\% sobre el conjunto limpio, lo que ofrece
+una referencia descriptiva para interpretar el rendimiento del modelo.
+
+En la matriz de correlación de Pearson, las mayores asociaciones
+positivas con la satisfacción se observan al viajar en clase
+\textit{Business} ($r \approx 0{,}50$) y a la valoración del embarque
+en línea ($r \approx 0{,}49$). También destacan el viaje de negocios y
+el entretenimiento a bordo ($r \approx 0{,}45$ y $r \approx 0{,}40$,
+respectivamente). Estas asociaciones muestran qué atributos tienen
+mayor relación lineal con la etiqueta en el conjunto analizado.
+
+\section{Proceso de diseño}
+
+El diseño parte de una red con una capa oculta de 256 neuronas ReLU.
+A partir de este modelo se estudia cómo influyen el optimizador, el
+número de épocas, la activación y la arquitectura en el aprendizaje.
+Los indicios de sobreajuste observados al prolongar el entrenamiento
+motivan los ensayos de normalización y regularización.
+
+\subsection{Configuración y particiones}
+% Describir el entorno de Python, TensorFlow y Keras y la preparación de las entradas.
+% Documentar la semilla, los tamaños de las particiones 80/10/10 y cómo se
+% formaron los conjuntos de entrenamiento, validación y prueba final.
+% Explicar cuándo se usó cada partición y cómo se aplicó el preprocesamiento.
+% Documentar la salida sigmoide, la entropía cruzada binaria y el acierto binario.
+
+% Documentar cada modelo en el orden en que se probó. Indicar qué motivó
+% cada cambio, la arquitectura, los demás hiperparámetros y su efecto observado.
+% Incluir una tabla comparativa con los resultados de entrenamiento y
+% validación, y gráficas de las métricas empleadas para cada modelo.
+
+Para orientar los cambios de diseño, se compara el error de
+entrenamiento con el error bayesiano del 3\,\% indicado en el
+enunciado. La diferencia entre los errores de entrenamiento y
+validación aporta información sobre la generalización. La
+evolución de ambas pérdidas permite distinguir un aprendizaje
+todavía en progreso de indicios de sobreajuste.
+
+\subsection{Comparación de optimizadores}
+
+\subsubsection{Experimento 1. Modelo de referencia con Adam}
+
+El modelo inicial incorpora una capa oculta de 256 neuronas ReLU y se
+entrena durante 100 épocas con Adam, una tasa de aprendizaje de
+$10^{-3}$ y lotes de 512 ejemplos. Alcanza un 95,21\,\% de acierto
+en validación, equivalente a un error del 4,79\,\%.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_1/training_curve_2.png}
+  \caption{Acierto y pérdida en entrenamiento y validación con Adam.}
+  \label{fig:experimento-1}
+\end{figure}
+
+\subsubsection{Experimento 2. Comparación con SGD}
+
+Al sustituir Adam por SGD, el error de validación aumenta del
+4,79\,\% al 12,59\,\%, una diferencia de 7,80 puntos porcentuales
+respecto al experimento~1.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_2/training_curve_2.png}
+  \caption{Acierto y pérdida en entrenamiento y validación con SGD.}
+  \label{fig:experimento-2}
+\end{figure}
+
+\subsubsection{Experimento 3. Comparación con RMSprop}
+
+Con RMSprop, el acierto en validación alcanza el 95,44\,\% tras
+100 épocas, 8,03 puntos porcentuales por encima de SGD y 0,23
+puntos por encima de Adam. El error de validación registrado
+es del 4,56\,\%.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_3/training_curve_2.png}
+  \caption{Acierto y pérdida en entrenamiento y validación con RMSprop.}
+  \label{fig:experimento-3}
+\end{figure}
+
+\subsubsection{Experimento 4. AdamW con decaimiento de pesos}
+
+Se prueba AdamW con un decaimiento de pesos de $10^{-4}$ durante
+100 épocas. El acierto registrado en validación es del 95,52\,\%,
+0,08 puntos porcentuales por encima de RMSprop.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_4/training_curve_2.png}
+  \caption{Acierto y pérdida en entrenamiento y validación con AdamW.}
+  \label{fig:experimento-4}
+\end{figure}
+
+\subsubsection*{Discusión}
+
+Con la misma arquitectura y 100 épocas, Adam, RMSprop y AdamW
+terminan con un error de entrenamiento cercano al 4,5\,\%,
+unos 1,5 puntos porcentuales por encima de la referencia del 3\,\%.
+Las curvas de entrenamiento y validación se mantienen próximas,
+con oscilaciones al final en RMSprop y un repunte de la pérdida
+de validación en la última época con AdamW
+(figuras~\ref{fig:experimento-1}, \ref{fig:experimento-3} y
+\ref{fig:experimento-4}). Con SGD, ambos errores rondan el
+13\,\% y las pérdidas aún bajan al llegar a la época 100
+(figura~\ref{fig:experimento-2}), lo que apunta a un ajuste más
+lento con la configuración probada.
+
+Para los ensayos de más épocas se mantiene Adam como referencia
+por la evolución más regular de su curva de validación. Descartamos RMSprop
+ya que obtiene un resultado similar pero con mayores oscilaciones hacia 
+el final, no ideal para ensayos más largos.Se mantiene también AdamW,
+que obtiene el mayor acierto del bloque que permite estudiar cómo 
+evoluciona una
+variante de Adam con decaimiento de pesos al entrenar durante
+más épocas.
+
+\subsection{Comparación del número de épocas y análisis del sobreajuste}
+
+\subsubsection{Experimento 5. Entrenamiento prolongado con AdamW}
+
+Se amplía a 1\,000 épocas el límite del entrenamiento con AdamW.
+La parada temprana finaliza el entrenamiento en la época 751 y
+restaura los pesos de la época 451. El acierto en validación alcanza
+el 96,06\,\%, 0,54 puntos porcentuales más que en el experimento~4.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_5/training_curve_2.png}
+  \caption{Acierto y pérdida al prolongar el entrenamiento con AdamW.}
+  \label{fig:experimento-5}
+\end{figure}
+
+\subsubsection{Experimento 6. Entrenamiento prolongado con Adam}
+
+Con la misma capa de 256 unidades ReLU que el modelo inicial,
+Adam alcanza un 96,21\,\% de acierto en validación en un ensayo
+de 1\,000 épocas. El incremento respecto al experimento~1 es
+de 1,00 punto porcentual.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_6/training_curve_2.png}
+  \caption{Acierto y pérdida al prolongar el entrenamiento con Adam.}
+  \label{fig:experimento-6}
+\end{figure}
+
+\subsubsection*{Discusión}
+
+Al prolongar el entrenamiento, tanto AdamW como Adam mejoran
+el acierto de validación respecto a sus referencias de 100 épocas,
+los experimentos 4 y 1, respectivamente. En ambos
+ensayos largos, el error de entrenamiento termina por debajo del
+3\,\% y la pérdida de validación vuelve a subir mientras baja la de
+entrenamiento (figuras~\ref{fig:experimento-5} y~\ref{fig:experimento-6}).
+Ese patrón indica un claro sobreajuste. En el siguiente bloque se recupera
+el presupuesto inicial de 100 épocas para estudiar la activación y
+se toma el experimento~1 como referencia.
+
+\subsection{Comparación de activaciones y arquitecturas}
+
+\subsubsection{Experimento 7. Activación tangente hiperbólica}
+
+La red de una capa de 256 unidades con \textit{tanh} se entrena
+con Adam durante 100 épocas y alcanza un
+93,70\,\% de acierto en validación. El resultado queda 1,51 puntos
+porcentuales por debajo de la configuración de referencia con ReLU
+y 100 épocas.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_7/training_curve_2.png}
+  \caption{Acierto y pérdida con la activación tangente hiperbólica.}
+  \label{fig:experimento-7}
+\end{figure}
+
+\subsubsection{Experimento 8. Red de dos capas ocultas}
+
+Se entrena con Adam una red con capas ReLU de 256 y 128 unidades.
+El acierto registrado en validación es del 95,83\,\%, 0,62 puntos
+porcentuales más que el del modelo inicial con una capa.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_8/training_curve_2.png}
+  \caption{Acierto y pérdida de la red de dos capas ocultas con ReLU.}
+  \label{fig:experimento-8}
+\end{figure}
+
+\subsubsection{Experimento 9. Red de tres capas con Leaky ReLU}
+
+La red incorpora capas de 512, 256 y 128 unidades, con Leaky ReLU
+de pendiente negativa $0{,}01$ y Adam. El acierto registrado en
+validación es del 96,02\,\%, 0,19 puntos porcentuales por encima
+del experimento~8.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_9/training_curve_2.png}
+  \caption{Acierto y pérdida de la red de tres capas con Leaky ReLU.}
+  \label{fig:experimento-9}
+\end{figure}
+
+\subsubsection*{Discusión}
+
+Con \textit{tanh}, el error de entrenamiento queda cerca del
+7\,\% y las pérdidas de entrenamiento y validación aún bajan
+(figura~\ref{fig:experimento-7}). Frente a ReLU en la misma
+arquitectura, el resultado apunta a un ajuste más lento con
+100 épocas. Con dos capas ReLU, el error de entrenamiento se
+acerca al 3\,\% y la pérdida de validación se estabiliza
+(figura~\ref{fig:experimento-8}). Con tres capas y Leaky ReLU,
+el error de entrenamiento baja hasta cerca del 2\,\%, pero la
+pérdida de validación empieza a aumentar
+(figura~\ref{fig:experimento-9}). El cambio de profundidad y
+activación se evalúa conjuntamente. El registro anota 100 épocas
+para los experimentos 8 y 9, mientras que las figuras cubren
+aproximadamente 83 y 60. Para comprobar si la brecha de la red
+de tres capas persiste, el siguiente bloque empieza prolongando
+su entrenamiento.
+
+\subsection{Normalización y regularización}
+
+\subsubsection{Experimento 10. Entrenamiento prolongado de la red de tres capas}
+
+La red de tres capas de 512, 256 y 128 unidades con Leaky ReLU
+se entrena con Adam durante 569 épocas y obtiene un
+95,83\,\% de acierto en validación, 0,19 puntos porcentuales
+por debajo del experimento~9.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_10/training_curve_2.png}
+  \caption{Acierto y pérdida al prolongar el entrenamiento de la red de tres capas.}
+  \label{fig:experimento-10}
+\end{figure}
+
+\subsubsection{Experimento 11. Normalización por lotes con Adam}
+
+Con normalización por lotes, la red de tres capas entrenada con
+Adam obtiene un 95,94\,\% de acierto en validación en 46 épocas.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_11/training_curve_2.png}
+  \caption{Acierto y pérdida con normalización por lotes y Adam.}
+  \label{fig:experimento-11}
+\end{figure}
+
+\subsubsection{Experimento 12. Normalización por lotes con AdamW}
+
+Con AdamW y normalización por lotes, el acierto en validación
+es del 95,98\,\% en 48 épocas, 0,04 puntos porcentuales más que
+en el experimento~11.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_12/training_curve_2.png}
+  \caption{Acierto y pérdida con normalización por lotes y AdamW.}
+  \label{fig:experimento-12}
+\end{figure}
+
+\subsubsection*{Discusión}
+
+En el experimento~10, el acierto de entrenamiento llega
+prácticamente al 100\,\%, mientras el de validación se mantiene
+cerca del 95--96\,\%. La pérdida de validación sube hasta
+aproximadamente 0,39, frente a una pérdida de entrenamiento
+próxima a cero (figura~\ref{fig:experimento-10}). Con
+normalización por lotes, Adam y AdamW alcanzan un acierto de
+validación comparable en menos épocas. Sus curvas de validación
+oscilan al principio y la pérdida vuelve a subir tras alcanzar
+su mínimo (figuras~\ref{fig:experimento-11} y~\ref{fig:experimento-12}).
+Las distintas duraciones y el cambio de optimizador en el último
+ensayo limitan cuánto se puede atribuir a la normalización. Como
+persiste el sobreajuste, el siguiente ensayo prueba \textit{dropout}
+de $0{,}3$ con Adam y conserva la red de tres capas.
+
+\subsection{Selección del modelo}
+% Justificar la elección con los resultados de validación. Si hubo ajuste
+% automático, documentarlo en la fase de ajuste fino. Usar el 3 % de error
+% bayesiano indicado en el enunciado como referencia al analizar el error.
+
+\section{Resultados finales}
+
+\subsection{Arquitectura e hiperparámetros finales}
+% Especificar las capas, unidades y activaciones, el optimizador, la tasa
+% de aprendizaje, el tamaño de lote, las épocas y la regularización aplicada.
+
+\subsection{Evolución del acierto durante el entrenamiento}
+% Incluir la gráfica del acierto por época en entrenamiento y validación.
+% Interpretar las curvas y el criterio utilizado para elegir los pesos finales.
+
+\subsection{Evaluación en el conjunto de prueba final}
+% Indicar el tamaño de la partición, el umbral de decisión y el acierto final.
+% Calcular la matriz de confusión con la prueba final e identificar las
+% clases en cada eje. Analizar los falsos positivos y falsos negativos.
+
+\section{Conclusiones}
+% Resumir el trabajo realizado, las decisiones que más influyeron en el
+% resultado y los hallazgos principales de la evaluación final.
+
+\end{document}
