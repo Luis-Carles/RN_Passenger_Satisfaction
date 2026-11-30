@@ -116,16 +116,23 @@ Los indicios de sobreajuste observados al prolongar el entrenamiento
 motivan los ensayos de normalización y regularización.
 
 \subsection{Configuración y particiones}
-% Describir el entorno de Python, TensorFlow y Keras y la preparación de las entradas.
-% Documentar la semilla, los tamaños de las particiones 80/10/10 y cómo se
-% formaron los conjuntos de entrenamiento, validación y prueba final.
-% Explicar cuándo se usó cada partición y cómo se aplicó el preprocesamiento.
-% Documentar la salida sigmoide, la entropía cruzada binaria y el acierto binario.
 
-% Documentar cada modelo en el orden en que se probó. Indicar qué motivó
-% cada cambio, la arquitectura, los demás hiperparámetros y su efecto observado.
-% Incluir una tabla comparativa con los resultados de entrenamiento y
-% validación, y gráficas de las métricas empleadas para cada modelo.
+Los modelos se implementaron en Python con TensorFlow y Keras.
+Se cargaron los dos CSV preparados y se conservó su orden de filas,
+fijado por el barajado previo del cuaderno de preparación. Las
+primeras 20\,714 filas se usaron para entrenamiento, las siguientes
+2\,589 para validación y las últimas 2\,590 para prueba final
+(aproximadamente 80/10/10). El escalado mín--máx se había calculado
+sobre el conjunto limpio antes de la partición. El cuaderno de
+preparación no registra una semilla para el barajado, por lo que
+se usaron los CSV guardados para recuperar las mismas particiones.
+
+Cada red emplea una neurona de salida sigmoide, entropía cruzada
+binaria como función de pérdida y acierto binario como métrica.
+El conjunto de entrenamiento se usó para ajustar los pesos y
+el de validación para comparar configuraciones. Los 18 resultados
+de diseño corresponden a validación. La prueba final se reservó
+para evaluar la configuración elegida.
 
 Para orientar los cambios de diseño, se compara el error de
 entrenamiento con el error bayesiano del 3\,\% indicado en el
@@ -205,13 +212,11 @@ de validación en la última época con AdamW
 lento con la configuración probada.
 
 Para los ensayos de más épocas se mantiene Adam como referencia
-por la evolución más regular de su curva de validación. Descartamos RMSprop
-ya que obtiene un resultado similar pero con mayores oscilaciones hacia 
-el final, no ideal para ensayos más largos.Se mantiene también AdamW,
-que obtiene el mayor acierto del bloque que permite estudiar cómo 
-evoluciona una
-variante de Adam con decaimiento de pesos al entrenar durante
-más épocas.
+por la evolución más regular de su curva de validación. RMSprop
+obtiene un resultado similar, con mayores oscilaciones hacia el
+final. También se prolonga el entrenamiento con AdamW, que obtiene
+el mayor acierto de este bloque, para estudiar cómo evoluciona
+la variante con decaimiento de pesos.
 
 \subsection{Comparación del número de épocas y análisis del sobreajuste}
 
@@ -374,28 +379,231 @@ ensayo limitan cuánto se puede atribuir a la normalización. Como
 persiste el sobreajuste, el siguiente ensayo prueba \textit{dropout}
 de $0{,}3$ con Adam y conserva la red de tres capas.
 
-\subsection{Selección del modelo}
-% Justificar la elección con los resultados de validación. Si hubo ajuste
-% automático, documentarlo en la fase de ajuste fino. Usar el 3 % de error
-% bayesiano indicado en el enunciado como referencia al analizar el error.
+\subsection{Dropout en la red de tres capas}
 
+\subsubsection{Experimento 13. Dropout en la red de tres capas}
+
+Se conserva la red de 512, 256 y 128 unidades con Leaky ReLU y Adam del experimento~11. Se sustituye la normalización por lotes por dropout de $0{,}3$. En 90 épocas se obtiene un 96,25\,\% de acierto en validación.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_13/training_curve_2.png}
+  \caption{Acierto y pérdida en entrenamiento y validación. Dropout en la red de tres capas.}
+  \label{fig:experimento-13}
+\end{figure}
+
+\subsubsection{Experimento 14. Entrenamiento prolongado con dropout}
+
+La misma configuración se entrena durante 303 épocas. El acierto registrado en validación alcanza el 96,45\,\%.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_14/training_curve_2.png}
+  \caption{Acierto y pérdida en entrenamiento y validación. Entrenamiento prolongado con dropout.}
+  \label{fig:experimento-14}
+\end{figure}
+
+\subsubsection*{Discusión}
+
+Con dropout, las pérdidas de entrenamiento y validación se mantienen próximas durante las primeras épocas. Al prolongar el entrenamiento se ganan 0,20 puntos porcentuales de acierto en validación. Sin embargo, a partir de unas 50 épocas la pérdida de validación del experimento~14 tiende a subir mientras la de entrenamiento sigue descendiendo. Este sobreajuste tardío motiva reducir la capacidad de la red y conservar el dropout.
+
+\subsection{Simplificación y ajuste de la red de una capa}
+
+\subsubsection{Experimento 15. Una capa oculta con Leaky ReLU}
+
+Se reduce la red a una capa oculta de 256 unidades, manteniendo Leaky ReLU, Adam y dropout de $0{,}3$. Tras 651 épocas, el acierto registrado en validación es del 96,10\,\%.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_15/training_curve_2.png}
+  \caption{Acierto y pérdida en entrenamiento y validación. Una capa oculta con Leaky ReLU.}
+  \label{fig:experimento-15}
+\end{figure}
+
+\subsubsection{Experimento 16. Una capa oculta con ReLU}
+
+Se sustituye Leaky ReLU por ReLU y se entrena durante 1\,000 épocas con lotes de 512 ejemplos. El acierto en validación alcanza el 96,64\,\%. El experimento~6, con la misma arquitectura, activación, optimizador y número de épocas, obtuvo un 96,21\,\% sin dropout.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_16/training_curve_2.png}
+  \caption{Acierto y pérdida en entrenamiento y validación. Una capa oculta con ReLU.}
+  \label{fig:experimento-16}
+\end{figure}
+
+\subsubsection{Experimento 17. Decaimiento cosenoidal de la tasa de aprendizaje}
+
+Sobre la configuración del experimento~16 se introduce un decaimiento cosenoidal de la tasa de aprendizaje. La red alcanza un acierto de validación del 96,29\,\% en un ensayo de 870 épocas.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_17/training_curve_2.png}
+  \caption{Acierto y pérdida en entrenamiento y validación. Decaimiento cosenoidal de la tasa de aprendizaje.}
+  \label{fig:experimento-17}
+\end{figure}
+
+\subsubsection{Experimento 18. Mayor anchura y menor tamaño de lote}
+
+Se recupera la tasa de aprendizaje constante del experimento~16. Se amplía la capa de 256 a 512 unidades y se reduce el lote de 512 a 256 ejemplos. El mejor acierto de validación, del 96,56\,\%, se alcanza en la época 429 de las 669 ejecutadas.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/Experimento_18/training_curve_2.png}
+  \caption{Acierto y pérdida en entrenamiento y validación. Mayor anchura y menor tamaño de lote.}
+  \label{fig:experimento-18}
+\end{figure}
+
+\subsubsection*{Discusión}
+
+La red de una capa del experimento~15 muestra una brecha entre entrenamiento y validación menor que la red profunda del experimento~14. Al pasar del 15 al 16 cambian tanto la activación como el número de épocas. La comparación con el experimento~6 permite apreciar mejor el efecto del dropout. Con él, la pérdida de validación se estabiliza cerca de 0,10 y la separación entre curvas es menor. El decaimiento cosenoidal del experimento~17 produce curvas cercanas, con un acierto inferior al del 16. En el experimento~18 se modifican a la vez la anchura y el tamaño de lote, por lo que se evalúa su efecto conjunto. El experimento~16 obtiene el mayor acierto de validación del registro, 0,08 puntos porcentuales por encima del 18.
+
+\clearpage
+\subsection{Selección del modelo}
+
+Se eligió la configuración del experimento~16, que obtuvo el mayor
+acierto en validación del registro (tabla~\ref{tab:experimentos}).
+Los experimentos 6 y 16 comparten arquitectura, activación,
+optimizador, tamaño de lote y duración. Al incorporar dropout de
+$0{,}3$, el acierto observado pasó del 96,21\,\% al 96,64\,\%.
+El experimento~18, con el doble de unidades ocultas y la mitad del
+tamaño de lote, obtuvo un 96,56\,\%. La diferencia fue de dos
+aciertos entre 2\,589 ejemplos. Se eligió la red de 256 unidades
+por su mayor acierto observado y su menor tamaño. Su error de
+validación, del 3,36\,\%, quedó a 0,36 puntos porcentuales del
+3\,\% de referencia del enunciado.
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption{Configuraciones y acierto en validación de los 18 ensayos.}
+  \label{tab:experimentos}
+  \begin{tabular}{@{}rlllrrr@{}}
+    \toprule
+    Exp. & Capas ocultas & Activación & Optimizador y ajuste & Lote & Épocas & Acierto \\
+    \midrule
+     1 & 256           & ReLU       & Adam                       & 512 & 100    & 95,21\,\% \\
+     2 & 256           & ReLU       & SGD                        & 512 & 100    & 87,41\,\% \\
+     3 & 256           & ReLU       & RMSprop                    & 512 & 100    & 95,44\,\% \\
+     4 & 256           & ReLU       & AdamW                      & 512 & 100    & 95,52\,\% \\
+     5 & 256           & ReLU       & AdamW                      & 512 & 751    & 96,06\,\% \\
+     6 & 256           & ReLU       & Adam                       & 512 & 1\,000 & 96,21\,\% \\
+     7 & 256           & $\tanh$    & Adam                       & 512 & 100    & 93,70\,\% \\
+     8 & 256--128      & ReLU       & Adam                       & 512 & 100$^*$ & 95,83\,\% \\
+     9 & 512--256--128 & Leaky ReLU & Adam                       & 512 & 100$^*$ & 96,02\,\% \\
+    10 & 512--256--128 & Leaky ReLU & Adam                       & 512 & 569    & 95,83\,\% \\
+    11 & 512--256--128 & Leaky ReLU & Adam, normalización por lotes  & 512 & 46 & 95,94\,\% \\
+    12 & 512--256--128 & Leaky ReLU & AdamW, normalización por lotes & 512 & 48 & 95,98\,\% \\
+    13 & 512--256--128 & Leaky ReLU & Adam, dropout              & 512 & 90     & 96,25\,\% \\
+    14 & 512--256--128 & Leaky ReLU & Adam, dropout              & 512 & 303    & 96,45\,\% \\
+    15 & 256           & Leaky ReLU & Adam, dropout              & 512 & 651    & 96,10\,\% \\
+    16 & 256           & ReLU       & Adam, dropout              & 512 & 1\,000 & \textbf{96,64\,\%} \\
+    17 & 256           & ReLU       & Adam, dropout y coseno     & 512 & 870    & 96,29\,\% \\
+    18 & 512           & ReLU       & Adam, dropout              & 256 & 669    & 96,56\,\% \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip
+  \begin{minipage}{\linewidth}
+    \footnotesize Tasa de aprendizaje inicial de $10^{-3}$ en todos los
+    ensayos, decaimiento de pesos de $10^{-4}$ con AdamW,
+    pendiente de $0{,}01$ con Leaky ReLU y dropout de $0{,}3$
+    donde se indica. Las épocas proceden del registro de
+    experimentos. $^*$Debido al early stopping, las curvas de los ensayos 8 y 9 muestran
+    unas 83 y 60 épocas, respectivamente.
+  \end{minipage}
+\end{table}
+
+\clearpage
 \section{Resultados finales}
 
 \subsection{Arquitectura e hiperparámetros finales}
-% Especificar las capas, unidades y activaciones, el optimizador, la tasa
-% de aprendizaje, el tamaño de lote, las épocas y la regularización aplicada.
+
+La solución es una red densa de una capa oculta. La tabla~\ref{tab:modelo-final} recoge la configuración ejecutada
+en \nolinkurl{Modelo_final.ipynb}, en CPU con Python 3.13.13,
+TensorFlow 2.21.0 y Keras 3.15.1.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Arquitectura y configuración del entrenamiento final.}
+  \label{tab:modelo-final}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Elemento & Configuración \\
+    \midrule
+    Entrada & 27 predictores \\
+    Capa oculta & 256 unidades densas con ReLU \\
+    Regularización & Dropout de $0{,}3$ tras la capa oculta \\
+    Salida & Una unidad densa con activación sigmoide \\
+    Función de pérdida & Entropía cruzada binaria \\
+    Optimizador & Adam con AMSGrad y \texttt{clipnorm} de $1{,}0$ \\
+    Parámetros de Adam & $\beta_1=0{,}9$, $\beta_2=0{,}999$, $\epsilon=10^{-8}$ \\
+    Tasa de aprendizaje & $10^{-3}$ constante \\
+    Tamaño de lote & 512 ejemplos \\
+    Duración y semilla & 1\,000 épocas, semilla 16 \\
+    Selección de pesos & Primera época con máximo acierto en validación \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{Evolución del acierto durante el entrenamiento}
-% Incluir la gráfica del acierto por época en entrenamiento y validación.
-% Interpretar las curvas y el criterio utilizado para elegir los pesos finales.
 
+El acierto en validación alcanza el 95,21\,\% en la época 100.
+A partir de ahí mejora más despacio y presenta oscilaciones,
+mientras el acierto de entrenamiento sigue aumentando. El máximo
+de validación de esta ejecución fue del 96,41\,\%, alcanzado por
+primera vez en la época 815. Al terminar las 1\,000 épocas se
+restauraron los pesos de esa época para la prueba final.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs/modelo_final_accuracy.png}
+  \caption{Acierto por época en entrenamiento y validación para la
+  reproducción del experimento~16. La línea discontinua marca la época 815.}
+  \label{fig:modelo-final}
+\end{figure}
+
+\clearpage
 \subsection{Evaluación en el conjunto de prueba final}
-% Indicar el tamaño de la partición, el umbral de decisión y el acierto final.
-% Calcular la matriz de confusión con la prueba final e identificar las
-% clases en cada eje. Analizar los falsos positivos y falsos negativos.
+
+Con los pesos de la época 815 fijados, se evaluaron los 2\,590
+ejemplos de prueba final. Se predijo la clase 1 (satisfecho) cuando
+la salida sigmoide superó $0{,}5$ y la clase 0 (neutro o
+insatisfecho) en los demás casos. El modelo acertó 2\,461
+clasificaciones (95,02\,\%) y cometió 129 errores (4,98\,\%).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.67\linewidth]{figs/modelo_final_confusion.pdf}
+  \caption{Matriz de confusión del conjunto de prueba final.}
+  \label{fig:confusion-final}
+\end{figure}
+
+La figura~\ref{fig:confusion-final} muestra que 59 pasajeros
+neutros o insatisfechos fueron clasificados como satisfechos
+(4,02\,\% de la clase 0). En el otro sentido, 70 pasajeros
+satisfechos se clasificaron como neutros o insatisfechos
+(6,24\,\% de la clase 1). La clase satisfecha presentó la mayor
+proporción de errores.
 
 \section{Conclusiones}
-% Resumir el trabajo realizado, las decisiones que más influyeron en el
-% resultado y los hallazgos principales de la evaluación final.
+
+La comparación inicial de optimizadores estableció Adam como
+referencia para los cambios de arquitectura. Los ensayos largos
+mostraron que la pérdida de validación podía aumentar incluso
+cuando la de entrenamiento seguía bajando. El efecto fue más
+marcado en la red de tres capas sin regularización. En la red
+de 256 unidades, añadir dropout de $0{,}3$ elevó el acierto de
+validación observado del 96,21\,\% al 96,64\,\%. Ampliar
+posteriormente la capa y reducir el tamaño de lote dio un
+resultado similar, por lo que se eligió la configuración
+de 256 unidades.
+
+La reproducción de la configuración elegida alcanzó un 96,41\,\%
+en validación y un 95,02\,\% en prueba final. El error de prueba,
+del 4,98\,\%, quedó 1,98 puntos porcentuales por encima del 3\,\%
+de referencia del enunciado. El error más frecuente fue clasificar
+a un pasajero satisfecho como neutro o insatisfecho, con 70 de las
+129 clasificaciones incorrectas.
 
 \end{document}
