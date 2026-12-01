@@ -1,0 +1,547 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 1pt}
+
+% media ± desviación típica en las tablas
+\newcommand{\ms}[2]{#1\,{\scriptsize$\pm$\,#2}}
+
+\newcommand{\tituloMemoria}{Predicción de la satisfacción\texorpdfstring{\\}{ }de los pasajeros aéreos}
+\newcommand{\asignatura}{Redes de neuronas artificiales y reinforcement learning}
+\newcommand{\titulacion}{Máster Universitario en Inteligencia Artificial}
+\newcommand{\numeroGrupo}{9}
+\newcommand{\fechaEntrega}{4 de diciembre de 2026}
+
+\hypersetup{pdftitle={\tituloMemoria},pdflang={es}}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{1.5cm}
+  {\Large Universidad Politécnica de Madrid\par}
+  \vspace{0.4em}
+  {\large \titulacion\par}
+
+  \vfill
+  {\LARGE Práctica de los temas 1 y 2\par}
+  \vspace{1em}
+  {\huge\bfseries \tituloMemoria\par}
+  \vspace{0.65em}
+  {\Large Construcción de una red neuronal profunda\par}
+  \vspace{1.5em}
+  {\large \asignatura\par}
+  \vfill
+
+  % Añadir una fila por cada integrante y sustituir los campos entre corchetes.
+  \begin{tabular}{@{}ll@{}}
+    \textbf{Autores} & \textbf{Correo electrónico} \\[0.3em]
+    Benasco Sánchez, Damián & \texttt{d.benasco@alumnos.upm.es} \\
+    Carles Dura, Luis & \texttt{[correo institucional]@alumnos.upm.es} \\
+    Cidoncha Rodriguez de la Flor, Nicolas & \texttt{nicolas.cidoncha@alumnos.upm.es} \\
+    Lineros Ballesta, Javier & \texttt{javier.lineros@alumnos.upm.es} \\
+    Miranda Uribe, Gonzalo Rodrigo & \texttt{gonzalo.miranda.uribe@alumnos.upm.es} \\
+
+  \end{tabular}\par
+  \vspace{1em}
+  {\large Grupo \numeroGrupo\par}
+  \vspace{0.5em}
+  {\large \fechaEntrega\par}
+  \vspace*{1.25cm}
+\end{titlepage}
+
+\section{Introducción}
+
+\subsection{Problema y conjunto de datos}
+
+El objetivo de esta práctica es construir una red neuronal profunda que
+prediga si un pasajero queda satisfecho con su vuelo. Se trata de un
+problema de clasificación binaria supervisada. La variable objetivo,
+\texttt{satisfaction}, toma el valor 1 para los pasajeros satisfechos
+y el valor 0 para quienes declararon una experiencia neutra o
+insatisfactoria.
+
+El conjunto de datos \emph{Airline Passenger Satisfaction}, disponible en
+\href{https://www.kaggle.com/datasets/teejmahal20/airline-passenger-satisfaction}{Kaggle},
+recoge respuestas a una encuesta de satisfacción de pasajeros.
+Contiene 25\,976 registros y 25 columnas, entre ellas dos identificadores
+y la variable objetivo. Los predictores incluyen características del
+pasajero y del viaje, como la edad, la clase y la distancia, datos
+operativos, como los retrasos, y valoraciones del servicio, como la
+comodidad del asiento y el entretenimiento a bordo. La predicción se
+plantea con la información disponible tras el vuelo, ya que varios
+predictores recogen valoraciones de la experiencia del pasajero.
+
+\subsection{Preparación y análisis de los datos}
+
+El cuaderno \nolinkurl{PreparingSatisfactionDataset.ipynb} elimina 83
+registros sin dato de retraso a la llegada, el único campo con valores
+ausentes. También descarta el índice y el identificador, limita la
+distancia a 3\,700 y aplica un tope de 30 minutos a los retrasos de
+salida y llegada. Las cuatro variables categóricas de entrada
+(\textit{Gender}, \textit{Customer Type}, \textit{Type of Travel} y
+\textit{Class}) se transforman en nueve indicadores binarios mediante
+codificación \textit{one-hot}. Tras barajar los registros, el cuaderno
+separa la etiqueta, reescala los predictores al intervalo $[0,1]$ mediante
+normalización mín--máx y exporta las entradas y las etiquetas a dos
+ficheros CSV. El conjunto resultante contiene 25\,893 ejemplos con
+27 predictores numéricos sin valores ausentes.
+
+En el conjunto limpio hay 14\,528 pasajeros en la clase 0 (56,1\,\%)
+y 11\,365 en la clase 1 (43,9\,\%). Predecir siempre la clase mayoritaria
+daría un acierto del 56,1\,\% sobre el conjunto limpio, lo que ofrece
+una referencia descriptiva para interpretar el rendimiento del modelo.
+
+En la matriz de correlación de Pearson, las mayores asociaciones
+positivas con la satisfacción se observan al viajar en clase
+\textit{Business} ($r \approx 0{,}50$) y a la valoración del embarque
+en línea ($r \approx 0{,}49$). También destacan el viaje de negocios y
+el entretenimiento a bordo ($r \approx 0{,}45$ y $r \approx 0{,}40$,
+respectivamente). Estas asociaciones muestran qué atributos tienen
+mayor relación lineal con la etiqueta en el conjunto analizado.
+
+\section{Proceso de diseño}
+
+El diseño parte de una red con una capa oculta de 256 neuronas ReLU.
+Los 18 experimentos se agrupan en cuatro fases. Cada fase responde a
+una pregunta que surgió al ver los resultados de la anterior.
+
+\subsection{Configuración y particiones}
+
+Los modelos se implementaron en Python con TensorFlow y Keras.
+Se cargaron los dos CSV preparados y se conservó su orden de filas,
+fijado por el barajado previo del cuaderno de preparación. Las
+primeras 20\,714 filas se usaron para entrenamiento, las siguientes
+2\,589 para validación y las últimas 2\,590 para prueba final
+(aproximadamente 80/10/10). El escalado mín--máx se había calculado
+sobre el conjunto limpio antes de la partición. El cuaderno de
+preparación no registra una semilla para el barajado, por lo que
+se usaron los CSV guardados para recuperar las mismas particiones.
+
+Cada red emplea una neurona de salida sigmoide, entropía cruzada
+binaria como función de pérdida y acierto binario como métrica.
+Salvo que se indique otra cosa, se usa Adam con una tasa de
+aprendizaje de $10^{-3}$ y lotes de 512 ejemplos. AdamW aplica un
+decaimiento de pesos de $10^{-4}$, Leaky ReLU tiene una pendiente
+negativa de $0{,}01$ y el dropout, cuando se usa, es de $0{,}3$. El
+conjunto de entrenamiento se usó para ajustar los pesos y el de
+validación para comparar configuraciones. La prueba final se reservó
+para evaluar solo la configuración elegida.
+
+\subsection{Cómo se midieron los resultados}
+
+Cada experimento se entrenó tres veces, con las semillas 16, 17 y 18,
+en Google Colab. Se mantuvo el número de épocas del registro de
+experimentos y se guardaron los pesos de la época con mayor acierto
+en validación. Las tablas muestran la media y la desviación típica de
+las tres ejecuciones. Además del acierto, se dan la precisión, la
+exhaustividad (\textit{recall}) y el F1 de la clase satisfecha en
+validación. El acierto de entrenamiento se mide con los pesos elegidos
+y sin dropout. Las ejecuciones, las tablas y las figuras de esta
+sección, junto con la comprobación del umbral de decisión, se
+encuentran en el cuaderno \nolinkurl{Repetir_18_experimentos.ipynb}.
+
+Repetir cada experimento permite saber qué diferencias son reales.
+La desviación entre semillas de los mejores modelos es de 0,1 a 0,2
+puntos, y cada ejemplo de validación vale 0,04 puntos. Por eso, una
+diferencia de una o dos décimas se considera un empate.
+
+Las figuras de cada fase tienen tres paneles. El primero muestra el
+acierto en validación, con la media como línea y la desviación típica
+como banda. El segundo muestra la diferencia entre el acierto de
+entrenamiento y el de validación. Si crece, la red está memorizando
+los datos de entrenamiento. El tercero muestra la pérdida de
+validación, que vuelve a subir cuando aparece el sobreajuste. En el
+segundo panel, el acierto de entrenamiento es el registrado durante
+el entrenamiento, con el dropout activo.
+
+Como referencia, el enunciado indica un error bayesiano del 3\,\%, es
+decir, un acierto máximo alcanzable cercano al 97\,\%. Si el acierto
+de entrenamiento queda lejos de esa cifra, la red aún no ha aprendido
+lo suficiente.
+
+% ---------------------------------------------------------------------
+\subsection{Fase 1. Elegir el optimizador y la duración del entrenamiento}
+
+Se partió de la red de una capa entrenada durante 100 épocas y se
+compararon cuatro optimizadores (experimentos 1 a 4). SGD queda muy
+por detrás, con un 87,5\,\%. Adam, RMSprop y AdamW empatan alrededor
+del 95,3\,\%. En los cuatro casos el acierto de entrenamiento coincide
+con el de validación y la pérdida sigue bajando en la época 100
+(figura~\ref{fig:fase-1}). Con un 95,5\,\% de acierto en
+entrenamiento, la red está aún lejos del 97\,\%: le falta aprendizaje.
+
+Por eso se prolongó el entrenamiento con Adam (experimento~6, 1\,000
+épocas) y con AdamW (experimento~5, 751 épocas). Con la misma semilla,
+sus primeras 100 épocas coinciden exactamente con los experimentos 1
+y 4, por lo que la figura las dibuja como una sola curva. La
+validación sube hasta el 96\,\% y el entrenamiento se acerca al
+97\,\%. Sin embargo, a partir de la época 150 las dos curvas se
+separan hasta 3 puntos y la pérdida de validación vuelve a subir. La
+red ya aprende lo suficiente, pero empieza a sobreajustar. Adam y
+AdamW empatan, y se mantiene Adam como referencia.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs_v2/1_optimizadores_y_epocas.png}
+  \caption{Fase 1. El eje horizontal está en escala logarítmica. La
+  línea discontinua marca el final de los experimentos de 100 épocas.
+  Los experimentos 6 y 5 continúan, respectivamente, a los
+  experimentos 1 y 4.}
+  \label{fig:fase-1}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Fase 1. Resultados en validación (media $\pm$ desviación típica, en \%).}
+  \label{tab:fase-1}
+  \begin{tabular}{@{}rlrrrrrr@{}}
+    \toprule
+    Exp. & Configuración & Épocas & Entren. & Acierto & Recall & Precisión & F1 \\
+    \midrule
+    1 & Adam    & 100    & \ms{95,50}{0,06} & \ms{95,33}{0,17} & \ms{94,13}{0,88} & \ms{95,18}{0,90} & \ms{94,65}{0,19} \\
+    2 & SGD     & 100    & \ms{87,31}{0,10} & \ms{87,51}{0,11} & \ms{84,13}{0,10} & \ms{86,98}{0,28} & \ms{85,53}{0,10} \\
+    3 & RMSprop & 100    & \ms{95,41}{0,07} & \ms{95,24}{0,17} & \ms{93,66}{1,41} & \ms{95,43}{1,54} & \ms{94,52}{0,16} \\
+    4 & AdamW   & 100    & \ms{95,65}{0,07} & \ms{95,44}{0,07} & \ms{94,34}{1,19} & \ms{95,25}{0,96} & \ms{94,78}{0,13} \\
+    5 & AdamW   & 751    & \ms{97,11}{0,61} & \ms{95,94}{0,34} & \ms{95,07}{0,53} & \ms{95,66}{0,52} & \ms{95,36}{0,39} \\
+    6 & Adam    & 1\,000 & \ms{96,89}{0,37} & \ms{96,00}{0,12} & \ms{95,04}{0,76} & \ms{95,81}{0,60} & \ms{95,42}{0,15} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{Fase 2. Probar otra activación y redes más profundas}
+
+Antes de atacar el sobreajuste, se quiso comprobar si otra activación
+o una red más profunda aprendían mejor. Para comparar con el
+experimento~1 (95,33\,\%), se volvió a entrenar durante 100 épocas.
+
+Con \textit{tanh} (experimento~7), la red aprende mucho más despacio
+y se queda en el 93,2\,\%. Con dos capas ReLU de 256 y 128 unidades
+(experimento~8) y con tres capas Leaky ReLU de 512, 256 y 128
+(experimento~9), la red aprende antes y llega al 95,6\,\%, algo por
+encima de la red de una capa con el mismo número de épocas. La
+diferencia entre ambas redes profundas es ruido. En la red de tres
+capas, la diferencia entre entrenamiento y validación sube hasta
+4 puntos y la pérdida de validación aumenta desde la época 40
+(figura~\ref{fig:fase-2}). Más capas dan más capacidad, pero también
+sobreajustan antes.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs_v2/2_activacion_y_profundidad.png}
+  \caption{Fase 2. Activación \textit{tanh} y redes de dos y tres capas, durante 100 épocas.}
+  \label{fig:fase-2}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Fase 2. Resultados en validación (media $\pm$ desviación típica, en \%).}
+  \label{tab:fase-2}
+  \begin{tabular}{@{}rlrrrrrr@{}}
+    \toprule
+    Exp. & Configuración & Épocas & Entren. & Acierto & Recall & Precisión & F1 \\
+    \midrule
+    7 & 256 \textit{tanh}             & 100 & \ms{93,08}{0,08} & \ms{93,20}{0,25} & \ms{91,64}{0,75} & \ms{92,80}{1,11} & \ms{92,21}{0,23} \\
+    8 & 256--128 ReLU                 & 100 & \ms{96,51}{0,45} & \ms{95,61}{0,12} & \ms{92,81}{0,66} & \ms{97,06}{0,48} & \ms{94,88}{0,16} \\
+    9 & 512--256--128 Leaky           & 100 & \ms{96,87}{1,14} & \ms{95,66}{0,25} & \ms{93,54}{0,89} & \ms{96,47}{0,88} & \ms{94,98}{0,29} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{Fase 3. Controlar el sobreajuste de la red profunda}
+
+Se mantuvo la red de tres capas, la de más capacidad, y se buscó la
+forma de frenar su sobreajuste. El experimento~10 es el experimento~9
+prolongado hasta 569 épocas. El acierto de entrenamiento llega al
+98,7\,\%, mientras el de validación se queda en el 95,8\,\%. La
+pérdida de validación se dispara hasta 0,44
+(figura~\ref{fig:fase-3}).
+
+La normalización por lotes, con Adam (experimento~11) y con AdamW
+(experimento~12), alcanza su mejor acierto en menos de 50 épocas.
+Sin embargo, no reduce el sobreajuste, sino que lo aumenta: el
+entrenamiento llega al 99,8\,\% y la validación se queda en el
+95,6\,\%, la mayor diferencia de todos los experimentos.
+
+El dropout de $0{,}3$ (experimentos 13 y 14; el 14 es el 13
+prolongado de 90 a 303 épocas) es lo primero que funciona. La
+diferencia entre entrenamiento y validación crece mucho más despacio y
+la validación sube al 96,4\,\%. Aun así, a partir de la época 100 la
+pérdida de validación vuelve a subir: la red sigue teniendo más
+capacidad de la necesaria.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs_v2/3_red_tres_capas.png}
+  \caption{Fase 3. Red de tres capas sin regularizar, con normalización
+  por lotes y con dropout. La línea discontinua marca el final del
+  experimento~13, que continúa en el~14.}
+  \label{fig:fase-3}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Fase 3. Red de 512, 256 y 128 unidades con Leaky ReLU. Resultados en validación (media $\pm$ desviación típica, en \%).}
+  \label{tab:fase-3}
+  \begin{tabular}{@{}rlrrrrrr@{}}
+    \toprule
+    Exp. & Configuración & Épocas & Entren. & Acierto & Recall & Precisión & F1 \\
+    \midrule
+    10 & Sin regularizar & 569 & \ms{98,73}{1,91} & \ms{95,80}{0,18} & \ms{94,34}{0,66} & \ms{96,04}{0,83} & \ms{95,18}{0,19} \\
+    11 & Norm.\ lotes    & 46  & \ms{99,84}{0,03} & \ms{95,64}{0,04} & \ms{94,66}{0,71} & \ms{95,37}{0,73} & \ms{95,01}{0,01} \\
+    12 & Norm.\ lotes, AdamW & 48 & \ms{99,83}{0,05} & \ms{95,60}{0,27} & \ms{95,28}{0,10} & \ms{94,72}{0,64} & \ms{95,00}{0,29} \\
+    13 & Dropout         & 90  & \ms{97,60}{0,43} & \ms{96,18}{0,04} & \ms{95,10}{0,33} & \ms{96,14}{0,23} & \ms{95,62}{0,06} \\
+    14 & Dropout         & 303 & \ms{98,75}{0,11} & \ms{96,37}{0,10} & \ms{95,45}{0,33} & \ms{96,24}{0,12} & \ms{95,85}{0,13} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{Fase 4. Simplificar: una sola capa con dropout}
+
+Si la red de tres capas sobra, la idea natural es volver a la red de
+una capa del experimento~6, que ya llegaba al 96\,\% pero sobreajustaba,
+y añadirle el dropout que había funcionado en la fase anterior.
+
+Con una capa de 256 unidades y dropout (experimentos 15 con Leaky ReLU
+y 16 con ReLU), la diferencia entre entrenamiento y validación se
+queda en torno a medio punto durante todo el entrenamiento. La pérdida
+de validación baja hasta 0,10 y ya no vuelve a subir
+(figura~\ref{fig:fase-4}). Sin dropout, en el experimento~6, la
+diferencia llegaba a 3 puntos. El acierto en validación sube al
+96,4--96,5\,\%.
+
+Sobre esta red se probaron dos ajustes más. El decaimiento cosenoidal
+de la tasa de aprendizaje (experimento~17) no mejora el resultado. Con
+una capa de 512 unidades y lotes de 256 ejemplos (experimento~18), la
+red aprende antes, pero la diferencia entre entrenamiento y
+validación vuelve a crecer, y el acierto final es el mismo. Las curvas
+de los experimentos 15 a 18 prácticamente se superponen: se ha
+llegado a un techo de alrededor del 96,5\,\%.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs_v2/4_una_capa_con_dropout.png}
+  \caption{Fase 4. Red de una capa con dropout de $0{,}3$.}
+  \label{fig:fase-4}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Fase 4. Red de una capa con dropout. Resultados en validación (media $\pm$ desviación típica, en \%).}
+  \label{tab:fase-4}
+  \begin{tabular}{@{}rlrrrrrr@{}}
+    \toprule
+    Exp. & Configuración & Épocas & Entren. & Acierto & Recall & Precisión & F1 \\
+    \midrule
+    15 & 256 Leaky              & 651    & \ms{97,23}{0,10} & \ms{96,40}{0,09} & \ms{95,54}{0,43} & \ms{96,22}{0,60} & \ms{95,88}{0,08} \\
+    16 & 256 ReLU               & 1\,000 & \ms{97,51}{0,02} & \textbf{\ms{96,52}{0,17}} & \ms{95,39}{0,60} & \ms{96,64}{0,54} & \ms{96,01}{0,20} \\
+    17 & 256 ReLU, coseno       & 870    & \ms{96,90}{0,15} & \ms{96,18}{0,00} & \ms{94,75}{0,05} & \ms{96,47}{0,05} & \ms{95,60}{0,00} \\
+    18 & 512 ReLU, lote 256     & 669    & \ms{97,78}{0,36} & \ms{96,45}{0,10} & \ms{95,42}{0,53} & \ms{96,44}{0,36} & \ms{95,93}{0,13} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{Precisión frente a recall}
+
+En 17 de los 18 experimentos, el recall es menor que la precisión. Es
+decir, la red se equivoca más dejando sin detectar a pasajeros
+satisfechos que marcando como satisfechos a pasajeros que no lo
+están. El patrón se repite con distintos optimizadores, arquitecturas
+y regularizaciones, y vuelve a aparecer en la prueba final
+(sección~\ref{sec:prueba}).
+
+\subsection{Selección del modelo}
+
+Los cuatro mejores modelos (experimentos 16, 18, 15 y 14) quedan
+dentro de 0,15 puntos de acierto en validación, una diferencia similar
+a su desviación entre semillas, de 0,09 a 0,17 puntos. Equivale a
+entre uno y cuatro ejemplos de 2\,589. No se puede afirmar, por
+tanto, que uno sea mejor que otro: los cuatro empatan.
+
+Entre modelos empatados se eligió el más sencillo. La red de tres
+capas del experimento~14 y la de 512 unidades del experimento~18
+tienen más parámetros. Los experimentos 15 y 16 tienen la misma
+arquitectura. Se eligió el 16, que usa la activación ReLU estándar y
+obtiene el mejor F1 y la mayor media, aunque el 15 habría sido
+igualmente válido. Su acierto de entrenamiento, del 97,5\,\%, está en
+la referencia del 97\,\%, y la diferencia con validación es de un
+punto.
+
+\clearpage
+\section{Resultados finales}
+
+\subsection{Arquitectura e hiperparámetros finales}
+
+La solución es una red densa de una capa oculta. La tabla~\ref{tab:modelo-final} recoge la configuración ejecutada
+en \nolinkurl{Modelo_final.ipynb}, en CPU con Python 3.13.13,
+TensorFlow 2.21.0 y Keras 3.15.1.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Arquitectura y configuración del entrenamiento final.}
+  \label{tab:modelo-final}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Elemento & Configuración \\
+    \midrule
+    Entrada & 27 predictores \\
+    Capa oculta & 256 unidades densas con ReLU \\
+    Regularización & Dropout de $0{,}3$ tras la capa oculta \\
+    Salida & Una unidad densa con activación sigmoide \\
+    Función de pérdida & Entropía cruzada binaria \\
+    Optimizador & Adam con AMSGrad y \texttt{clipnorm} de $1{,}0$ \\
+    Parámetros de Adam & $\beta_1=0{,}9$, $\beta_2=0{,}999$, $\epsilon=10^{-8}$ \\
+    Tasa de aprendizaje & $10^{-3}$ constante \\
+    Tamaño de lote & 512 ejemplos \\
+    Duración y semilla & 1\,000 épocas, semilla 16 \\
+    Selección de pesos & Primera época con máximo acierto en validación \\
+    Umbral de decisión & $0{,}5$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Evolución del acierto durante el entrenamiento}
+
+El acierto en validación alcanza el 95,21\,\% en la época 100.
+A partir de ahí mejora más despacio y presenta oscilaciones,
+mientras el acierto de entrenamiento sigue aumentando. El máximo
+de validación de esta ejecución fue del 96,41\,\%, alcanzado por
+primera vez en la época 815. Al terminar las 1\,000 épocas se
+restauraron los pesos de esa época para la prueba final. La misma
+configuración y semilla en Colab dio un 96,45\,\% en la época 946.
+La pequeña diferencia se debe al cambio de entorno de ejecución y
+queda dentro del ruido.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figs_v2/modelo_final_accuracy.png}
+  \caption{Acierto por época en entrenamiento y validación para la
+  reproducción del experimento~16. La línea discontinua marca la época 815.}
+  \label{fig:modelo-final}
+\end{figure}
+
+\clearpage
+\subsection{Evaluación en el conjunto de prueba final}
+\label{sec:prueba}
+
+Con los pesos de la época 815 fijados, se evaluaron los 2\,590
+ejemplos de prueba final. Se predijo la clase 1 (satisfecho) cuando
+la salida sigmoide superó $0{,}5$ y la clase 0 (neutro o
+insatisfecho) en los demás casos. El modelo acertó 2\,461
+clasificaciones (95,02\,\%) y cometió 129 errores (4,98\,\%). Con
+2\,590 ejemplos, el intervalo de confianza del 95\,\% para el acierto
+va del 94,2\,\% al 95,9\,\%.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\linewidth]{figs_v2/modelo_final_confusion.pdf}
+  \caption{Matriz de confusión del conjunto de prueba final.}
+  \label{fig:confusion-final}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Métricas del modelo final en el conjunto de prueba (clase satisfecha como positiva).}
+  \label{tab:prueba}
+  \begin{tabular}{@{}cccc@{}}
+    \toprule
+    Acierto & Precisión & Recall & F1 \\
+    \midrule
+    95,02\,\% & 94,68\,\% & 93,76\,\% & 94,22\,\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\medskip
+La figura~\ref{fig:confusion-final} muestra que 59 pasajeros
+neutros o insatisfechos fueron clasificados como satisfechos
+(4,02\,\% de la clase 0). En el otro sentido, 70 pasajeros
+satisfechos se clasificaron como neutros o insatisfechos
+(6,24\,\% de la clase 1). Como en validación, el recall es menor
+que la precisión.
+
+\subsubsection*{Comprobación del umbral de decisión}
+
+Para ver si fallar más con los satisfechos se debía a un umbral mal
+colocado, se recorrieron umbrales entre 0,30 y 0,70 sobre las salidas
+del modelo en validación (figura~\ref{fig:umbral}). El máximo acierto
+se obtiene con el umbral de 0,5 (96,33\,\%). Bajarlo hasta 0,30 hace
+perder casi un punto, y subirlo hasta 0,70, unas cuatro décimas. El umbral por defecto ya es el
+adecuado, y la diferencia entre ambos tipos de error no se debe a él.
+El umbral se eligió solo con validación, por lo que la prueba final
+no se vio afectada.
+
+\begin{figure}[H]
+  \centering
+  \IfFileExists{figs_v2/umbral_validacion.png}{%
+    \includegraphics[width=0.7\linewidth]{figs_v2/umbral_validacion.png}%
+  }{\fbox{\parbox[c][4cm][c]{0.65\linewidth}{\centering Falta \texttt{figs\_v2/umbral\_validacion.png}}}}
+  \caption{Acierto en validación según el umbral de decisión, para la
+  reproducción del experimento~16 con semilla 16, entrenada en Colab
+  con CPU. La línea discontinua marca
+  el umbral de 0,5.}
+  \label{fig:umbral}
+\end{figure}
+
+\subsubsection*{Diferencia entre validación y prueba}
+
+El acierto en prueba (95,02\,\%) es 1,4 puntos menor que el de
+validación (96,41\,\%). Hay dos causas. La primera es que la
+validación se usó para elegir la configuración y la época, lo que la
+hace algo optimista: entre muchas pruebas se queda la que mejor salió
+en ese conjunto concreto. La segunda es la variación propia de
+conjuntos de unos 2\,600 ejemplos, que da a cada cifra un margen de
+unos $\pm 0{,}8$ puntos. Por eso el resultado de prueba es la
+estimación honesta del rendimiento del modelo.
+
+\section{Conclusiones}
+
+La experimentación siguió cuatro fases. Primero se eligió Adam y se
+vio que la red de una capa necesitaba más épocas, aunque al dárselas
+empezaba a sobreajustar. Después se comprobó que las redes más
+profundas aprendían antes, pero sobreajustaban aún más. En la red de
+tres capas, la normalización por lotes empeoró el sobreajuste y el
+dropout lo contuvo solo en parte. Por último, volver a una capa y
+añadir dropout eliminó el sobreajuste y llevó la validación a un techo
+de alrededor del 96,5\,\%.
+
+Repetir cada experimento con tres semillas mostró que, en ese techo,
+las diferencias entre los mejores modelos son de una o dos décimas,
+del mismo orden que el ruido. Por eso se eligió el modelo más
+sencillo de los que empatan: una capa de 256 unidades ReLU con
+dropout de $0{,}3$. La comprobación del umbral de decisión confirmó
+que el valor por defecto, 0,5, ya era el adecuado.
+
+El modelo final obtuvo un 95,02\,\% de acierto en prueba, con un
+intervalo de confianza del 95\,\% entre el 94,2\,\% y el 95,9\,\%. El
+error de prueba, del 4,98\,\%, queda 1,98 puntos por encima del
+3\,\% de referencia del enunciado. El error más frecuente fue
+clasificar a un pasajero satisfecho como neutro o insatisfecho, con 70
+de las 129 clasificaciones incorrectas, un patrón que ya se observaba
+en casi todos los experimentos de validación.
+
+\end{document}
