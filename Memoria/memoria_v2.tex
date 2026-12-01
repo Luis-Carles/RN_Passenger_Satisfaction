@@ -147,9 +147,7 @@ en validación. Las tablas muestran la media y la desviación típica de
 las tres ejecuciones. Además del acierto, se dan la precisión, la
 exhaustividad (\textit{recall}) y el F1 de la clase satisfecha en
 validación. El acierto de entrenamiento se mide con los pesos elegidos
-y sin dropout. Las ejecuciones, las tablas y las figuras de esta
-sección, junto con la comprobación del umbral de decisión, se
-encuentran en el cuaderno \nolinkurl{Repetir_18_experimentos.ipynb}.
+y sin dropout.
 
 Repetir cada experimento permite saber qué diferencias son reales.
 La desviación entre semillas de los mejores modelos es de 0,1 a 0,2
@@ -161,7 +159,7 @@ acierto en validación, con la media como línea y la desviación típica
 como banda. El segundo muestra la diferencia entre el acierto de
 entrenamiento y el de validación. Si crece, la red está memorizando
 los datos de entrenamiento. El tercero muestra la pérdida de
-validación, que vuelve a subir cuando aparece el sobreajuste. En el
+validación, que nos permite controlar el sobreajuste. En el
 segundo panel, el acierto de entrenamiento es el registrado durante
 el entrenamiento, con el dropout activo.
 
@@ -179,7 +177,7 @@ por detrás, con un 87,5\,\%. Adam, RMSprop y AdamW empatan alrededor
 del 95,3\,\%. En los cuatro casos el acierto de entrenamiento coincide
 con el de validación y la pérdida sigue bajando en la época 100
 (figura~\ref{fig:fase-1}). Con un 95,5\,\% de acierto en
-entrenamiento, la red está aún lejos del 97\,\%: le falta aprendizaje.
+entrenamiento, la red está aún lejos del 97\,\%, luego le falta aprendizaje.
 
 Por eso se prolongó el entrenamiento con Adam (experimento~6, 1\,000
 épocas) y con AdamW (experimento~5, 751 épocas). Con la misma semilla,
@@ -378,7 +376,7 @@ Los cuatro mejores modelos (experimentos 16, 18, 15 y 14) quedan
 dentro de 0,15 puntos de acierto en validación, una diferencia similar
 a su desviación entre semillas, de 0,09 a 0,17 puntos. Equivale a
 entre uno y cuatro ejemplos de 2\,589. No se puede afirmar, por
-tanto, que uno sea mejor que otro: los cuatro empatan.
+tanto, que uno sea mejor que otro..
 
 Entre modelos empatados se eligió el más sencillo. La red de tres
 capas del experimento~14 y la de 512 unidades del experimento~18
@@ -394,9 +392,8 @@ punto.
 
 \subsection{Arquitectura e hiperparámetros finales}
 
-La solución es una red densa de una capa oculta. La tabla~\ref{tab:modelo-final} recoge la configuración ejecutada
-en \nolinkurl{Modelo_final.ipynb}, en CPU con Python 3.13.13,
-TensorFlow 2.21.0 y Keras 3.15.1.
+La solución es una red densa de una capa oculta. La tabla~\ref{tab:modelo-final} recoge la configuración de esta.
+
 
 \begin{table}[H]
   \centering
@@ -501,8 +498,7 @@ no se vio afectada.
     \includegraphics[width=0.7\linewidth]{figs_v2/umbral_validacion.png}%
   }{\fbox{\parbox[c][4cm][c]{0.65\linewidth}{\centering Falta \texttt{figs\_v2/umbral\_validacion.png}}}}
   \caption{Acierto en validación según el umbral de decisión, para la
-  reproducción del experimento~16 con semilla 16, entrenada en Colab
-  con CPU. La línea discontinua marca
+  reproducción del experimento~16 con semilla 16. La línea discontinua marca
   el umbral de 0,5.}
   \label{fig:umbral}
 \end{figure}
