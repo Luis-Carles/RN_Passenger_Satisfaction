@@ -1,7 +1,7 @@
 \documentclass[11pt,a4paper]{article}
 
 \usepackage[T1]{fontenc}
-\usepackage[spanish]{babel}
+\usepackage[spanish,es-tabla]{babel}
 \usepackage{lmodern}
 \usepackage{microtype}
 \usepackage[margin=2.6cm]{geometry}
@@ -59,6 +59,13 @@
   {\large \fechaEntrega\par}
   \vspace*{1.25cm}
 \end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
 
 \section{Introducción}
 
@@ -192,7 +199,7 @@ AdamW empatan, y se mantiene Adam como referencia.
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figs_v2/1_optimizadores_y_epocas.png}
-  \caption{Fase 1. El eje horizontal está en escala logarítmica. La
+  \caption[Fase 1: optimizadores y número de épocas]{Fase 1. El eje horizontal está en escala logarítmica. La
   línea discontinua marca el final de los experimentos de 100 épocas.
   Los experimentos 6 y 5 continúan, respectivamente, a los
   experimentos 1 y 4.}
@@ -203,7 +210,7 @@ AdamW empatan, y se mantiene Adam como referencia.
   \centering
   \small
   \setlength{\tabcolsep}{3.5pt}
-  \caption{Fase 1. Resultados en validación (media $\pm$ desviación típica, en \%).}
+  \caption[Fase 1: resultados en validación]{Fase 1. Resultados en validación (media $\pm$ desviación típica, en \%).}
   \label{tab:fase-1}
   \begin{tabular}{@{}rlrrrrrr@{}}
     \toprule
@@ -240,7 +247,7 @@ sobreajustan antes.
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figs_v2/2_activacion_y_profundidad.png}
-  \caption{Fase 2. Activación \textit{tanh} y redes de dos y tres capas, durante 100 épocas.}
+  \caption[Fase 2: activación \textit{tanh} y redes más profundas]{Fase 2. Activación \textit{tanh} y redes de dos y tres capas, durante 100 épocas.}
   \label{fig:fase-2}
 \end{figure}
 
@@ -248,7 +255,7 @@ sobreajustan antes.
   \centering
   \small
   \setlength{\tabcolsep}{3.5pt}
-  \caption{Fase 2. Resultados en validación (media $\pm$ desviación típica, en \%).}
+  \caption[Fase 2: resultados en validación]{Fase 2. Resultados en validación (media $\pm$ desviación típica, en \%).}
   \label{tab:fase-2}
   \begin{tabular}{@{}rlrrrrrr@{}}
     \toprule
@@ -287,7 +294,7 @@ capacidad de la necesaria.
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figs_v2/3_red_tres_capas.png}
-  \caption{Fase 3. Red de tres capas sin regularizar, con normalización
+  \caption[Fase 3: regularización de la red de tres capas]{Fase 3. Red de tres capas sin regularizar, con normalización
   por lotes y con dropout. La línea discontinua marca el final del
   experimento~13, que continúa en el~14.}
   \label{fig:fase-3}
@@ -297,7 +304,7 @@ capacidad de la necesaria.
   \centering
   \small
   \setlength{\tabcolsep}{3.5pt}
-  \caption{Fase 3. Red de 512, 256 y 128 unidades con Leaky ReLU. Resultados en validación (media $\pm$ desviación típica, en \%).}
+  \caption[Fase 3: resultados en validación]{Fase 3. Red de 512, 256 y 128 unidades con Leaky ReLU. Resultados en validación (media $\pm$ desviación típica, en \%).}
   \label{tab:fase-3}
   \begin{tabular}{@{}rlrrrrrr@{}}
     \toprule
@@ -338,7 +345,7 @@ llegado a un techo de alrededor del 96,5\,\%.
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figs_v2/4_una_capa_con_dropout.png}
-  \caption{Fase 4. Red de una capa con dropout de $0{,}3$.}
+  \caption[Fase 4: red de una capa con dropout]{Fase 4. Red de una capa con dropout de $0{,}3$.}
   \label{fig:fase-4}
 \end{figure}
 
@@ -346,7 +353,7 @@ llegado a un techo de alrededor del 96,5\,\%.
   \centering
   \small
   \setlength{\tabcolsep}{3.5pt}
-  \caption{Fase 4. Red de una capa con dropout. Resultados en validación (media $\pm$ desviación típica, en \%).}
+  \caption[Fase 4: resultados en validación]{Fase 4. Red de una capa con dropout. Resultados en validación (media $\pm$ desviación típica, en \%).}
   \label{tab:fase-4}
   \begin{tabular}{@{}rlrrrrrr@{}}
     \toprule
@@ -435,12 +442,11 @@ queda dentro del ruido.
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figs_v2/modelo_final_accuracy.png}
-  \caption{Acierto por época en entrenamiento y validación para la
+  \caption[Acierto por época del modelo final]{Acierto por época en entrenamiento y validación para la
   reproducción del experimento~16. La línea discontinua marca la época 815.}
   \label{fig:modelo-final}
 \end{figure}
 
-\clearpage
 \subsection{Evaluación en el conjunto de prueba final}
 \label{sec:prueba}
 
@@ -462,7 +468,7 @@ va del 94,2\,\% al 95,9\,\%.
 \begin{table}[H]
   \centering
   \small
-  \caption{Métricas del modelo final en el conjunto de prueba (clase satisfecha como positiva).}
+  \caption[Métricas del modelo final en el conjunto de prueba]{Métricas del modelo final en el conjunto de prueba (clase satisfecha como positiva).}
   \label{tab:prueba}
   \begin{tabular}{@{}cccc@{}}
     \toprule
@@ -497,7 +503,7 @@ no se vio afectada.
   \IfFileExists{figs_v2/umbral_validacion.png}{%
     \includegraphics[width=0.7\linewidth]{figs_v2/umbral_validacion.png}%
   }{\fbox{\parbox[c][4cm][c]{0.65\linewidth}{\centering Falta \texttt{figs\_v2/umbral\_validacion.png}}}}
-  \caption{Acierto en validación según el umbral de decisión, para la
+  \caption[Acierto en validación según el umbral de decisión]{Acierto en validación según el umbral de decisión, para la
   reproducción del experimento~16 con semilla 16. La línea discontinua marca
   el umbral de 0,5.}
   \label{fig:umbral}
