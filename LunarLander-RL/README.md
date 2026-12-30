@@ -47,7 +47,7 @@ Para realizar nuevos experimentos y evaluar diferentes configuraciones del algor
 
 ### 1. Configuración de los experimentos
 
-Abrir el notebook `grupo_9_notebook.ipynb` y modificar los parámetros del algoritmo DQN para realizar diferentes experimentos.
+Abrir el notebook `grupo_9_notebook.ipynb` y modificar los parámetros del algoritmo DQN de la celda **`Hyperparameters`** para realizar diferentes experimentos.
 
 Se pueden probar distintas configuraciones de los parámetros con el objetivo de analizar su influencia en el rendimiento del agente.
 
@@ -57,7 +57,7 @@ Es importante documentar cada modificación en el campo `DESCRIPTION` del diccio
 
 El notebook permite realizar experimentos utilizando o prescindiendo de una red objetivo (*Target Network*).
 
-- **Con Target Network:** mantener activa la línea `q_next_states` y establecer `TARGET_NETWORK: True` en el diccionario de parámetros.
+- **Con Target Network:** mantener activa la línea `q_next_states` de la celda **`Class DQN`** y establecer `TARGET_NETWORK: True` en el diccionario de parámetros.
 - **Sin Target Network:** comentar la línea `q_next_states`, descomentar la línea anterior y establecer `TARGET_NETWORK: False` en el diccionario de parámetros.
 
 ### 3. Identificación de los experimentos
