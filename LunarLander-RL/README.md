@@ -70,7 +70,7 @@ Los archivos deben nombrarse siguiendo el formato:
 |---|---|---|
 | 1 | `dqn_parameters1.txt` | `dqn_scores1.png` |
 | 2 | `dqn_parameters2.txt` | `dqn_scores2.png` |
-| 3 | `dqn_parameters3.txt` | `dqn_scores3.png` |
+| ... | `...` | `...` |
 | N | `dqn_parametersN.txt` | `dqn_scoresN.png` |
 
 ### 4. Almacenamiento de los resultados
