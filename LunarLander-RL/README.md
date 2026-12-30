@@ -84,3 +84,9 @@ Guardar en la carpeta `results/` los siguientes archivos de cada experimento:
 
 El repositorio incluye `grupo_9_modelo.keras`, correspondiente al modelo neuronal obtenido en el experimento con mejor rendimiento.
 Asimismo, `grupo_9_notebook.ipynb` contiene el desarrollo de dicho experimento y una comparación de sus resultados con los obtenidos en los demás experimentos.
+
+### 6. Evaluación de un modelo previamente entrenado (Testing)
+
+Si se desea utilizar en una ejecución posterior el modelo o agente guardado como resultado de un experimento, **no es necesario volver a realizar el entrenamiento**.
+
+Para ello, se puede ejecutar directamente la celda **`Testing Program`** del notebook, que importa y carga el modelo previamente guardado para realizar las pruebas y evaluar su rendimiento en el entorno LunarLander.
