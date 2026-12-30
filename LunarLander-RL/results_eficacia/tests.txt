@@ -1,0 +1,6 @@
+1. 32 neuronas (Configuración original)
+2. EXPLORATION_RATE_DECAY = 0.98
+3. STEPS_TARGET_NETWORK = 500
+4. 128 BATCH SIZE
+5. 64 neuronas
+6. 128 neuronas
